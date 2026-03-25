@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hamaphone POS</title>
+    <style>
+        :root { --gold: #d4af37; --bg: #0a0a0a; --red: #ff4444; }
+        body { background: var(--bg); color: white; font-family: sans-serif; padding: 20px; text-align: center; }
+        .container { max-width: 450px; margin: auto; border: 2px solid var(--gold); padding: 20px; border-radius: 20px; background: #111; }
+        h2 { color: var(--gold); }
+        input { width: 90%; padding: 10px; margin: 10px 0; border-radius: 10px; border: 1px solid #333; background: #1a1a1a; color: white; }
+        button { background: var(--gold); color: black; padding: 10px 20px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; width: 95%; margin-top: 10px; }
+        .work-row, .debt-row { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #222; }
+        .debt-row { color: var(--red); }
+        .del-btn { background: var(--red); color: white; padding: 5px 10px; font-size: 12px; width: auto; }
+        .total { font-size: 20px; margin: 20px 0; color: #00ff00; }
+        .list-area { text-align: right; margin-top: 20px; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>📱 Hamaphone</h2>
+        <input type="text" id="wn" placeholder="ناوی کاڵا">
+        <input type="number" id="wp" placeholder="نرخ">
+        <button onclick="saveWork()">تۆمارکردن و ناردن بۆ تلێگرام</button>
+        <div class="list-area" id="l1"></div>
+        <div class="total" id="t1">کۆ: 0 IQD</div>
+        <button style="background:#222; color:#aaa;" onclick="clearDay()">سفرکردنەوەی ڕۆژ</button>
+        <hr style="margin: 30px 0; border-color: #333;">
+        <h3 style="color: var(--red);">لیستی قەرزەکان</h3>
+        <input type="text" id="dn" placeholder="ناوی قەرزدار">
+        <input type="number" id="dp" placeholder="بڕی قەرز">
+        <button style="background: transparent; border: 1px solid var(--gold); color: white;" onclick="saveDebt()">پاشەکەوتکردنی قەرز</button>
+        <div class="list-area" id="dl"></div>
+    </div>
+    <script>
+        const BOT_TOKEN = '8663561381:AAELdgaBCSqemeKKvTGAup8dzsIFEH7_3qE';
+        const CHAT_ID = '720048737';
+        window.onload = loadData;
+        function saveWork() {
+            let n = document.getElementById('wn').value;
+            let p = document.getElementById('wp').value;
+            if(!n || !p) return;
+            let data = JSON.parse(localStorage.getItem("work_data") || "[]");
+            data.push({ name: n, price: parseInt(p) });
+            localStorage.setItem("work_data", JSON.stringify(data));
+            const text = `🛍 فرۆشتن لە Hamaphone\n\n📦 کاڵا: ${n}\n💰 نرخ: ${parseInt(p).toLocaleString()} IQD`;
+            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(text)}`);
+            document.getElementById('wn').value = ""; document.getElementById('wp').value = "";
+            loadData();
+        }
+        function saveDebt() {
+            let n = document.getElementById('dn').value;
+            let p = document.getElementById('dp').value;
+            if(!n || !p) return;
+            let data = JSON.parse(localStorage.getItem("debt_data") || "[]");
+            data.push({ name: n, price: parseInt(p) });
+            localStorage.setItem("debt_data", JSON.stringify(data));
+            document.getElementById('dn').value = ""; document.getElementById('dp').value = "";
+            loadData();
+        }
+        function loadData() {
+            let work = JSON.parse(localStorage.getItem("work_data") || "[]");
+            let l1 = document.getElementById('l1');
+            let t1 = 0; l1.innerHTML = "";
+            work.forEach(item => {
+                t1 += item.price;
+                l1.innerHTML += `<div class="work-row"><span>✅ ${item.name}</span><span>${item.price.toLocaleString()}</span></div>`;
+            });
+            document.getElementById('t1').innerText = "کۆ: " + t1.toLocaleString() + " IQD";
+            let debts = JSON.parse(localStorage.getItem("debt_data") || "[]");
+            let dl = document.getElementById('dl');
+            dl.innerHTML = "";
+            debts.forEach((item, index) => {
+                dl.innerHTML += `<div class="debt-row"><span>👤 ${item.name} : ${item.price.toLocaleString()} IQD</span><button class="del-btn" onclick="deleteDebt(${index})">بڕایەوە 🗑️</button></div>`;
+            });
+        }
+        function deleteDebt(index) {
+            let data = JSON.parse(localStorage.getItem("debt_data") || "[]");
+            data.splice(index, 1);
+            localStorage.setItem("debt_data", JSON.stringify(data));
+            loadData();
+        }
+        function clearDay() {
+            if(confirm("فرۆشتنی ڕۆژ سفر بکرێتەوە؟")) {
+                localStorage.removeItem("work_data");
+                loadData();
+            }
+        }
+    </script>
+</body>
+</html>
